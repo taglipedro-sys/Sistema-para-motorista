@@ -1,0 +1,471 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Motorista Pro - Controla Meta</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#1e1b4b',
+                        },
+                        accent: {
+                            green: '#10b981',
+                            amber: '#f59e0b',
+                            rose: '#f43f5e'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Desabilitar seleção e estilo otimizado para app mobile */
+        body {
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        input {
+            user-select: auto;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12 font-sans antialiased">
+
+    <!-- Header / Navbar Topo -->
+    <header class="bg-slate-800/80 backdrop-blur sticky top-0 z-50 border-b border-slate-700/50 px-4 py-3 flex justify-between items-center shadow-lg">
+        <div class="flex items-center space-x-2">
+            <div class="bg-brand-600 p-2 rounded-xl text-white shadow-md shadow-brand-500/20">
+                <i class="fa-solid fa-car-side text-lg"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-base leading-none text-white">Motorista Pro</h1>
+                <p class="text-xs text-slate-400">Meta & Desempenho no Asfalto</p>
+            </div>
+        </div>
+        <button onclick="resetData()" class="text-xs bg-slate-700/60 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg border border-slate-600/50 transition">
+            <i class="fa-solid fa-rotate-right mr-1"></i> Reiniciar Dia
+        </button>
+    </header>
+
+    <main class="max-w-md mx-auto p-4 space-y-4">
+
+        <!-- CARD 1: Configuração da Meta do Dia -->
+        <section class="bg-slate-800 rounded-2xl p-4 border border-slate-700/60 shadow-md">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-semibold text-brand-500 uppercase tracking-wider flex items-center gap-1.5">
+                    <i class="fa-solid fa-bullseye"></i> Planejamento do Dia
+                </h2>
+                <span id="metaStatusBadge" class="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">Em andamento</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Meta Financeira (R$)</label>
+                    <div class="relative">
+                        <span class="absolute left-3 top-2.5 text-slate-400 text-sm font-medium">R$</span>
+                        <input type="number" id="metaDinheiro" placeholder="300" step="10"
+                            class="w-full bg-slate-900 border border-slate-700 rounded-xl py-2 pl-9 pr-3 text-white font-bold text-lg focus:outline-none focus:border-brand-500 transition"
+                            oninput="calcularTudo()">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Horas Planejadas</label>
+                    <div class="relative">
+                        <input type="number" id="metaHoras" placeholder="8" step="0.5"
+                            class="w-full bg-slate-900 border border-slate-700 rounded-xl py-2 pl-3 pr-8 text-white font-bold text-lg focus:outline-none focus:border-brand-500 transition"
+                            oninput="calcularTudo()">
+                        <span class="absolute right-3 top-2.5 text-slate-400 text-sm font-medium">h</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Meta Inicial Requerida por Hora -->
+            <div class="mt-3 pt-3 border-t border-slate-700/50 flex justify-between items-center text-xs text-slate-400">
+                <span>Meta Inicial por Hora:</span>
+                <span id="metaInicialPorHora" class="font-bold text-slate-200">R$ 0,00/h</span>
+            </div>
+        </section>
+
+        <!-- CARD 2: Progresso Atual e Entrada de Dados -->
+        <section class="bg-slate-800 rounded-2xl p-4 border border-slate-700/60 shadow-md space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-sm font-semibold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                    <i class="fa-solid fa-gauge-high"></i> Seu Faturamento Atual
+                </h2>
+                <!-- Botão de Cronômetro -->
+                <button id="btnTimer" onclick="toggleTimer()" class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1 rounded-lg flex items-center gap-1 transition">
+                    <i class="fa-solid fa-stopwatch text-amber-400"></i> <span id="timerText">Iniciar Relógio</span>
+                </button>
+            </div>
+
+            <!-- Inserção Faturado + Tempo Trabalhado -->
+            <div class="grid grid-cols-1 gap-3">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Total Já Faturado (R$)</label>
+                    <div class="relative">
+                        <span class="absolute left-3 top-2.5 text-slate-400 text-sm font-medium">R$</span>
+                        <input type="number" id="faturadoAtual" placeholder="0.00" step="5"
+                            class="w-full bg-slate-900 border border-slate-700 rounded-xl py-2 pl-9 pr-3 text-emerald-400 font-extrabold text-xl focus:outline-none focus:border-emerald-500 transition"
+                            oninput="calcularTudo()">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Tempo Já Trabalhado Hoje</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="relative">
+                            <input type="number" id="horasTrabalhadas" placeholder="0" min="0" max="24"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-xl py-2 pl-3 pr-8 text-white font-bold text-base focus:outline-none focus:border-brand-500 transition"
+                                oninput="calcularTudo()">
+                            <span class="absolute right-3 top-2.5 text-slate-400 text-xs">horas</span>
+                        </div>
+                        <div class="relative">
+                            <input type="number" id="minutosTrabalhados" placeholder="0" min="0" max="59"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-xl py-2 pl-3 pr-10 text-white font-bold text-base focus:outline-none focus:border-brand-500 transition"
+                                oninput="calcularTudo()">
+                            <span class="absolute right-3 top-2.5 text-slate-400 text-xs">min</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Barra de Progresso da Meta -->
+            <div>
+                <div class="flex justify-between text-xs font-medium mb-1">
+                    <span class="text-slate-400">Progresso da Meta</span>
+                    <span id="percentualMeta" class="text-emerald-400 font-bold">0%</span>
+                </div>
+                <div class="w-full bg-slate-900 h-3 rounded-full overflow-hidden border border-slate-700/50">
+                    <div id="barraProgresso" class="bg-gradient-to-r from-emerald-500 to-brand-500 h-full w-0 transition-all duration-500 rounded-full"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CARD 3: PAINEL DE CÁLCULOS E RESULTADOS DA RUA -->
+        <section class="space-y-3">
+            <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wider px-1">
+                Análise em Tempo Real
+            </h2>
+
+            <!-- Grid de Métricas Principais -->
+            <div class="grid grid-cols-2 gap-3">
+                <!-- Ganho por Hora Atual -->
+                <div class="bg-slate-800/90 rounded-2xl p-3.5 border border-slate-700/60 shadow-sm relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-2 h-full bg-brand-500"></div>
+                    <p class="text-[11px] text-slate-400 uppercase font-medium">Média Atual / Hora</p>
+                    <p id="ganhoPorHoraAtual" class="text-xl font-extrabold text-white my-1">R$ 0,00</p>
+                    <p class="text-[10px] text-slate-400">Até o momento</p>
+                </div>
+
+                <!-- Quanto precisa fazer por hora para bater a meta -->
+                <div class="bg-slate-800/90 rounded-2xl p-3.5 border border-slate-700/60 shadow-sm relative overflow-hidden">
+                    <div id="indicadorStatusRitmo" class="absolute top-0 right-0 w-2 h-full bg-amber-500"></div>
+                    <p class="text-[11px] text-slate-400 uppercase font-medium">Necessário p/ Hora</p>
+                    <p id="metaPorHoraRestante" class="text-xl font-extrabold text-amber-400 my-1">R$ 0,00</p>
+                    <p class="text-[10px] text-slate-400">P/ tempo planejado</p>
+                </div>
+            </div>
+
+            <!-- CARD DE ESTIMATIVA DE HORAS NO RITMO ATUAL -->
+            <div class="bg-slate-800 rounded-2xl p-4 border border-brand-500/30 bg-gradient-to-br from-slate-800 to-slate-800/80 shadow-md">
+                <div class="flex items-center gap-2 mb-2">
+                    <i class="fa-solid fa-hourglass-half text-brand-400 text-sm"></i>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-brand-300">Estimativa no Ritmo Atual</h3>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-2 mt-2">
+                    <div class="bg-slate-900/70 p-2.5 rounded-xl border border-slate-700/50">
+                        <p class="text-[10px] text-slate-400 uppercase font-medium">Falta Trabalhar</p>
+                        <p id="tempoFaltaRitmoAtual" class="text-base font-extrabold text-amber-300 mt-0.5">--</p>
+                        <p class="text-[9px] text-slate-500">p/ fechar a meta</p>
+                    </div>
+                    
+                    <div class="bg-slate-900/70 p-2.5 rounded-xl border border-slate-700/50">
+                        <p class="text-[10px] text-slate-400 uppercase font-medium">Tempo Total Estimado</p>
+                        <p id="tempoTotalRitmoAtual" class="text-base font-extrabold text-white mt-0.5">--</p>
+                        <p class="text-[9px] text-slate-500">trabalho no dia</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detalhes Finais (O que falta) -->
+            <div class="bg-slate-800 rounded-2xl p-4 border border-slate-700/60 space-y-2.5">
+                <div class="flex justify-between items-center border-b border-slate-700/50 pb-2">
+                    <span class="text-xs text-slate-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-money-bill-wave text-emerald-400"></i> Quanto falta faturar:
+                    </span>
+                    <span id="valorRestanteMeta" class="font-bold text-sm text-slate-100">R$ 0,00</span>
+                </div>
+
+                <div class="flex justify-between items-center border-b border-slate-700/50 pb-2">
+                    <span class="text-xs text-slate-400 flex items-center gap-1.5">
+                        <i class="fa-regular fa-clock text-amber-400"></i> Horas restantes planejadas:
+                    </span>
+                    <span id="tempoRestante" class="font-bold text-sm text-slate-100">0h 00m</span>
+                </div>
+
+                <div id="mensagemFeedback" class="mt-2 text-xs p-2.5 rounded-xl bg-slate-900/80 text-slate-300 border border-slate-700/50 flex items-start gap-2">
+                    <i class="fa-solid fa-circle-info text-brand-500 mt-0.5"></i>
+                    <span id="feedbackTexto">Insira sua meta e seu faturamento para ver os cálculos.</span>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Script com toda a lógica de negócio -->
+    <script>
+        // Variaveis de Estado
+        let timerInterval = null;
+        let timerAtivo = false;
+        let segundosDecorridos = 0;
+
+        // Ao carregar a página
+        window.onload = () => {
+            carregarDadosSalvos();
+            calcularTudo();
+        };
+
+        function calcularTudo() {
+            // Obter Valores de Entrada
+            const metaDinheiro = parseFloat(document.getElementById('metaDinheiro').value) || 0;
+            const metaHoras = parseFloat(document.getElementById('metaHoras').value) || 0;
+
+            const faturadoAtual = parseFloat(document.getElementById('faturadoAtual').value) || 0;
+            const horasTrabalhadas = parseFloat(document.getElementById('horasTrabalhadas').value) || 0;
+            const minutosTrabalhados = parseFloat(document.getElementById('minutosTrabalhados').value) || 0;
+
+            // Converter tempo trabalhado para horas em formato decimal
+            const totalHorasTrabalhadasDec = horasTrabalhadas + (minutosTrabalhados / 60);
+
+            // 1. Meta Inicial por Hora
+            let metaInicialPorHora = 0;
+            if (metaDinheiro > 0 && metaHoras > 0) {
+                metaInicialPorHora = metaDinheiro / metaHoras;
+            }
+            document.getElementById('metaInicialPorHora').innerText = `R$ ${metaInicialPorHora.toFixed(2)}/h`;
+
+            // 2. Ganho Atual por Hora
+            let ganhoAtualPorHora = 0;
+            if (totalHorasTrabalhadasDec > 0) {
+                ganhoAtualPorHora = faturadoAtual / totalHorasTrabalhadasDec;
+            }
+            document.getElementById('ganhoPorHoraAtual').innerText = `R$ ${ganhoAtualPorHora.toFixed(2)}`;
+
+            // 3. Cálculos de Diferença / O que falta
+            const valorRestante = Math.max(0, metaDinheiro - faturadoAtual);
+            const tempoRestanteHorasDec = Math.max(0, metaHoras - totalHorasTrabalhadasDec);
+
+            document.getElementById('valorRestanteMeta').innerText = `R$ ${valorRestante.toFixed(2)}`;
+
+            // Converter tempo restante planejado em Horas e Minutos formatados
+            const hrsRestantesInt = Math.floor(tempoRestanteHorasDec);
+            const minRestantesInt = Math.round((tempoRestanteHorasDec - hrsRestantesInt) * 60);
+            document.getElementById('tempoRestante').innerText = `${hrsRestantesInt}h ${minRestantesInt < 10 ? '0' : ''}${minRestantesInt}m`;
+
+            // 4. ESTIMAÇÃO DE TEMPO NECESSÁRIO MANTENDO O RITMO ATUAL
+            const tempoFaltaEl = document.getElementById('tempoFaltaRitmoAtual');
+            const tempoTotalEl = document.getElementById('tempoTotalRitmoAtual');
+
+            if (faturadoAtual >= metaDinheiro && metaDinheiro > 0) {
+                tempoFaltaEl.innerText = "0h 00m";
+                tempoTotalEl.innerText = formatarHorasMinutos(totalHorasTrabalhadasDec);
+            } else if (ganhoAtualPorHora > 0 && valorRestante > 0) {
+                // Quantas horas adicionais precisa trabalhar no ritmo atual
+                const horasFaltaRitmoAtual = valorRestante / ganhoAtualPorHora;
+                const horasTotalRitmoAtual = totalHorasTrabalhadasDec + horasFaltaRitmoAtual;
+
+                tempoFaltaEl.innerText = formatarHorasMinutos(horasFaltaRitmoAtual);
+                tempoTotalEl.innerText = formatarHorasMinutos(horasTotalRitmoAtual);
+            } else {
+                tempoFaltaEl.innerText = "--";
+                tempoTotalEl.innerText = "--";
+            }
+
+            // 5. Cálculo da Nova Meta Necessária por Hora (Para atingir no tempo planejado)
+            let novaMetaNecessariaPorHora = 0;
+            const indicadorBarra = document.getElementById('indicadorStatusRitmo');
+
+            if (faturadoAtual >= metaDinheiro && metaDinheiro > 0) {
+                novaMetaNecessariaPorHora = 0;
+                document.getElementById('metaPorHoraRestante').innerText = "META BATIDA!";
+                document.getElementById('metaPorHoraRestante').className = "text-lg font-extrabold text-emerald-400 my-1";
+                indicadorBarra.className = "absolute top-0 right-0 w-2 h-full bg-emerald-500";
+            } else if (tempoRestanteHorasDec <= 0 && valorRestante > 0) {
+                document.getElementById('metaPorHoraRestante').innerText = "Tempo Esgotado";
+                document.getElementById('metaPorHoraRestante').className = "text-lg font-extrabold text-rose-500 my-1";
+                indicadorBarra.className = "absolute top-0 right-0 w-2 h-full bg-rose-500";
+            } else if (tempoRestanteHorasDec > 0) {
+                novaMetaNecessariaPorHora = valorRestante / tempoRestanteHorasDec;
+                document.getElementById('metaPorHoraRestante').innerText = `R$ ${novaMetaNecessariaPorHora.toFixed(2)}`;
+                document.getElementById('metaPorHoraRestante').className = "text-xl font-extrabold text-amber-400 my-1";
+
+                // Alterar cor do indicador com base na dificuldade
+                if (novaMetaNecessariaPorHora <= metaInicialPorHora) {
+                    indicadorBarra.className = "absolute top-0 right-0 w-2 h-full bg-emerald-500";
+                } else if (novaMetaNecessariaPorHora <= metaInicialPorHora * 1.25) {
+                    indicadorBarra.className = "absolute top-0 right-0 w-2 h-full bg-amber-500";
+                } else {
+                    indicadorBarra.className = "absolute top-0 right-0 w-2 h-full bg-rose-500";
+                }
+            } else {
+                document.getElementById('metaPorHoraRestante').innerText = "R$ 0,00";
+            }
+
+            // 6. Barra de Progresso
+            let percentual = 0;
+            if (metaDinheiro > 0) {
+                percentual = Math.min(100, (faturadoAtual / metaDinheiro) * 100);
+            }
+            document.getElementById('percentualMeta').innerText = `${percentual.toFixed(1)}%`;
+            document.getElementById('barraProgresso').style.width = `${percentual}%`;
+
+            // 7. Atualizar Badge & Feedback
+            atualizarFeedback(metaDinheiro, faturadoAtual, ganhoAtualPorHora, novaMetaNecessariaPorHora, metaInicialPorHora, tempoRestanteHorasDec);
+
+            // Salvar no navegador
+            salvarDadosLocais();
+        }
+
+        // Função auxiliar para formatar horas decimais em "Xh YYm"
+        function formatarHorasMinutos(horasDecimais) {
+            if (isNaN(horasDecimais) || horasDecimais < 0) return "--";
+            const h = Math.floor(horasDecimais);
+            const m = Math.round((horasDecimais - h) * 60);
+            return `${h}h ${m < 10 ? '0' : ''}${m}m`;
+        }
+
+        function atualizarFeedback(meta, faturado, ganhoAtual, metaNecessaria, metaInicial, tempoRestante) {
+            const badge = document.getElementById('metaStatusBadge');
+            const feedbackText = document.getElementById('feedbackTexto');
+
+            if (meta === 0) {
+                badge.innerText = "Sem Meta";
+                badge.className = "text-xs font-medium px-2 py-0.5 rounded-full bg-slate-700 text-slate-300";
+                feedbackText.innerText = "Defina sua meta financeira e de horas para começar o dia.";
+                return;
+            }
+
+            if (faturado >= meta) {
+                badge.innerText = "Meta Batida! 🎉";
+                badge.className = "text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30";
+                feedbackText.innerText = "Parabéns, motorista! Você alcançou sua meta do dia. O que vier agora é lucro extra!";
+            } else if (tempoRestante <= 0) {
+                badge.innerText = "Tempo Finalizado";
+                badge.className = "text-xs font-medium px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/30";
+                feedbackText.innerText = "Você atingiu o limite de horas planejadas. Veja o bloco de 'Estimativa no Ritmo Atual' para saber quanto falta rodar.";
+            } else if (ganhoAtual >= metaNecessaria) {
+                badge.innerText = "Ótimo Ritmo";
+                badge.className = "text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30";
+                feedbackText.innerText = `Você está num excelente ritmo! Fazendo R$ ${ganhoAtual.toFixed(2)}/h (acima dos R$ ${metaNecessaria.toFixed(2)}/h necessários).`;
+            } else {
+                badge.innerText = "Atenção ao Ritmo";
+                badge.className = "text-xs font-medium px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30";
+                feedbackText.innerText = `Para bater a meta no tempo planejado, você precisa fazer R$ ${metaNecessaria.toFixed(2)}/h a partir de agora.`;
+            }
+        }
+
+        // Lógica do Cronômetro Automático
+        function toggleTimer() {
+            const btnTimer = document.getElementById('btnTimer');
+            const timerText = document.getElementById('timerText');
+
+            if (!timerAtivo) {
+                // Iniciar
+                timerAtivo = true;
+                timerText.innerText = "Pausar Relógio";
+                btnTimer.className = "text-xs bg-amber-600 hover:bg-amber-500 text-white px-2.5 py-1 rounded-lg flex items-center gap-1 transition animate-pulse";
+                
+                // Pega as horas e minutos já preenchidos para continuar
+                const h = parseInt(document.getElementById('horasTrabalhadas').value) || 0;
+                const m = parseInt(document.getElementById('minutosTrabalhados').value) || 0;
+                segundosDecorridos = (h * 3600) + (m * 60);
+
+                timerInterval = setInterval(() => {
+                    segundosDecorridos++;
+                    const horas = Math.floor(segundosDecorridos / 3600);
+                    const minutos = Math.floor((segundosDecorridos % 3600) / 60);
+
+                    document.getElementById('horasTrabalhadas').value = horas;
+                    document.getElementById('minutosTrabalhados').value = minutos;
+                    
+                    calcularTudo();
+                }, 1000);
+            } else {
+                // Pausar
+                timerAtivo = false;
+                clearInterval(timerInterval);
+                timerText.innerText = "Continuar Relógio";
+                btnTimer.className = "text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1 rounded-lg flex items-center gap-1 transition";
+            }
+        }
+
+        // Armazenamento Local no Celular
+        function salvarDadosLocais() {
+            const dados = {
+                metaDinheiro: document.getElementById('metaDinheiro').value,
+                metaHoras: document.getElementById('metaHoras').value,
+                faturadoAtual: document.getElementById('faturadoAtual').value,
+                horasTrabalhadas: document.getElementById('horasTrabalhadas').value,
+                minutosTrabalhados: document.getElementById('minutosTrabalhados').value,
+                data: new Date().toLocaleDateString()
+            };
+            try {
+                localStorage.setItem('motoristaPro_dados', JSON.stringify(dados));
+            } catch(e) {
+                // Ignore se estiver em iframe restrito
+            }
+        }
+
+        function carregarDadosSalvos() {
+            try {
+                const salvo = localStorage.getItem('motoristaPro_dados');
+                if (salvo) {
+                    const dados = JSON.parse(salvo);
+                    // Só restaura se for do mesmo dia
+                    if (dados.data === new Date().toLocaleDateString()) {
+                        document.getElementById('metaDinheiro').value = dados.metaDinheiro || '';
+                        document.getElementById('metaHoras').value = dados.metaHoras || '';
+                        document.getElementById('faturadoAtual').value = dados.faturadoAtual || '';
+                        document.getElementById('horasTrabalhadas').value = dados.horasTrabalhadas || '';
+                        document.getElementById('minutosTrabalhados').value = dados.minutosTrabalhados || '';
+                    }
+                }
+            } catch(e) {
+                // Ignore se estiver em iframe restrito
+            }
+        }
+
+        function resetData() {
+            if (confirm("Deseja zerar os dados de hoje para começar uma nova jornada?")) {
+                if (timerAtivo) toggleTimer();
+                document.getElementById('metaDinheiro').value = '';
+                document.getElementById('metaHoras').value = '';
+                document.getElementById('faturadoAtual').value = '';
+                document.getElementById('horasTrabalhadas').value = '';
+                document.getElementById('minutosTrabalhados').value = '';
+                try {
+                    localStorage.removeItem('motoristaPro_dados');
+                } catch(e){}
+                calcularTudo();
+            }
+        }
+    </script>
+</body>
+</html>
+
+```
